@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCM Analytics Platform Decision Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f4f8;color:#1e293b}
+.header{background:linear-gradient(135deg,#1e3a5f 0%,#1d4ed8 100%);color:white;padding:24px 32px}
+.header h1{font-size:1.7rem;font-weight:800;margin-bottom:4px}
+.header p{opacity:.85;font-size:.9rem}
+.nav{position:sticky;top:0;z-index:100;background:white;border-bottom:1px solid #e2e8f0;padding:0 24px;display:flex;gap:0;overflow-x:auto;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.nav-tab{padding:13px 16px;cursor:pointer;font-size:.82rem;font-weight:500;color:#64748b;border-bottom:3px solid transparent;white-space:nowrap;transition:all .2s;user-select:none}
+.nav-tab:hover{color:#1d4ed8}
+.nav-tab.active{color:#1d4ed8;border-bottom-color:#1d4ed8}
+.content{max-width:1400px;margin:0 auto;padding:28px 32px}
+.section{display:none}.section.active{display:block}
+.sec-title{font-size:1.2rem;font-weight:800;color:#1e293b;margin-bottom:4px}
+.sec-desc{color:#64748b;font-size:.87rem;margin-bottom:22px}
+.card{background:white;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:0}
+.card-title{font-size:.95rem;font-weight:700;color:#1e293b;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.sl-group{margin-bottom:18px}
+.sl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sl-row span:first-child{font-size:.83rem;color:#374151;font-weight:500}
+.sl-val{font-size:.82rem;font-weight:700;color:#1d4ed8;background:#eff6ff;padding:2px 9px;border-radius:12px}
+input[type=range]{width:100%;height:5px;border-radius:3px;background:#e2e8f0;appearance:none;cursor:pointer;outline:none}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:#1d4ed8;cursor:pointer;box-shadow:0 0 0 3px rgba(29,78,216,.18)}
+.sl-hint{font-size:.73rem;color:#94a3b8;margin-top:3px}
+.kpi-card{background:white;border-radius:10px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.07);border-left:4px solid #1d4ed8}
+.kpi-label{font-size:.73rem;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.kpi-val{font-size:1.6rem;font-weight:800;color:#1e293b}
+.kpi-sub{font-size:.75rem;color:#94a3b8;margin-top:3px}
+.p-card{background:white;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.07);border-top:4px solid var(--pc)}
+.p-badge{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:16px;margin-bottom:10px}
+.p-name{font-size:.95rem;font-weight:700;color:#1e293b;margin-bottom:4px}
+.p-desc{font-size:.77rem;color:#64748b;line-height:1.5;margin-bottom:14px;min-height:48px}
+.tag{display:inline-block;font-size:.7rem;padding:2px 7px;border-radius:9px;margin:2px}
+.tag-s{background:#f1f5f9;color:#475569}
+.tag-r{background:#fef3c7;color:#92400e}
+table{width:100%;border-collapse:collapse;font-size:.83rem}
+th{background:#f8fafc;padding:10px 14px;text-align:left;font-weight:600;color:#64748b;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #e2e8f0}
+td{padding:10px 14px;border-bottom:1px solid #f1f5f9;color:#374151}
+tr:hover td{background:#fafbfc}
+tr:last-child td{border-bottom:none}
+.alert{padding:11px 14px;border-radius:8px;font-size:.82rem;margin-bottom:16px;display:flex;gap:9px;align-items:flex-start}
+.alert-i{background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8}
+.alert-w{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.alert-g{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.rec-hero{background:linear-gradient(135deg,#1e3a5f,#1d4ed8);color:white;border-radius:14px;padding:28px;margin-bottom:20px}
+.rec-hero h2{font-size:1.5rem;font-weight:800;margin-bottom:6px}
+.rec-hero p{opacity:.9;line-height:1.7;font-size:.9rem}
+.score-bar-wrap{margin-bottom:5px}
+.score-bar-row{display:flex;justify-content:space-between;font-size:.7rem;color:#94a3b8;margin-bottom:2px}
+.score-bar-track{height:5px;background:#f1f5f9;border-radius:3px;overflow:hidden}
+.score-bar-fill{height:100%;border-radius:3px}
+.pt-toggle{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer}
+.pt-toggle input{width:16px;height:16px;cursor:pointer;accent-color:#1d4ed8}
+.step-box{padding:14px;background:#f8fafc;border-radius:10px;border-left:3px solid #1d4ed8}
+@media(max-width:1100px){.g5{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.content{padding:14px}.g2,.g3,.g5{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.header{padding:16px}.header h1{font-size:1.2rem}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>SCM Analytics Platform Decision Simulator</h1>
+  <p>Evaluate Oracle ERP data migration &amp; analytics options — from OTBI to modern cloud platforms | Built for SCM Leadership Decision-Making</p>
+</div>
+
+<nav class="nav">
+  <div class="nav-tab active" onclick="showSection('org',this)">🏢 Organization</div>
+  <div class="nav-tab" onclick="showSection('platforms',this)">⚙️ Platforms</div>
+  <div class="nav-tab" onclick="showSection('cost',this)">💰 Cost Analysis</div>
+  <div class="nav-tab" onclick="showSection('capability',this)">📊 Capabilities</div>
+  <div class="nav-tab" onclick="showSection('coverage',this)">👥 Stakeholders</div>
+  <div class="nav-tab" onclick="showSection('skills',this)">🎓 Skills &amp; Readiness</div>
+  <div class="nav-tab" onclick="showSection('scenario',this)">🔀 Scenarios</div>
+  <div class="nav-tab" onclick="showSection('recommendation',this)">⭐ Recommendation</div>
+</nav>
+
+<div class="content">
+
+<!-- ==================== ORG ==================== -->
+<div id="section-org" class="section active">
+  <div class="sec-title">Organization Profile</div>
+  <div class="sec-desc">Define your SCM team structure, analytics needs, and investment capacity to calibrate all simulations.</div>
+  <div class="g2" style="gap:22px">
+    <div class="card">
+      <div class="card-title">👥 Workforce &amp; User Segments</div>
+      <div class="sl-group">
+        <div class="sl-row"><span>Total SCM Stakeholders</span><span class="sl-val" id="v-stk">80</span></div>
+        <input type="range" id="s-stk" min="10" max="500" step="5" value="80" oninput="updateOrg()">
+        <div class="sl-hint">All staff needing SCM analytics: ops, procurement, planning, finance, leadership</div>
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span>% Satisfied with OTBI Today</span><span class="sl-val" id="v-sat">40%</span></div>
+        <input type="range" id="s-sat" min="5" max="80" step="5" value="40" oninput="updateOrg()">
+        <div class="sl-hint">Users whose needs are met by current Oracle OTBI reports</div>
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span>% Needing Advanced Analytics</span><span class="sl-val" id="v-adv">35%</span></div>
+        <input type="range" id="s-adv" min="5" max="80" step="5" value="35" oninput="updateOrg()">
+        <div class="sl-hint">Users needing cross-functional analysis, forecasting, trend analytics, ML</div>
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span>% Executive / Leadership Users</span><span class="sl-val" id="v-exec">15%</span></div>
+        <input type="range" id="s-exec" min="5" max="40" step="5" value="15" oninput="updateOrg()">
+        <div class="sl-hint">Leaders needing high-level KPI dashboards and executive summaries</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">💡 Current State &amp; Investment</div>
+      <div class="sl-group">
+        <div class="sl-row"><span>OTBI Satisfaction Score (1–10)</span><span class="sl-val" id="v-score">6</span></div>
+        <input type="range" id="s-score" min="1" max="10" step="1" value="6" oninput="updateOrg()">
+        <div class="sl-hint">How well does OTBI meet your needs today? (1=very poor, 10=excellent)</div>
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span>Annual IT Analytics Budget ($K)</span><span class="sl-val" id="v-bgt">$300K</span></div>
+        <input type="range" id="s-bgt" min="50" max="2000" step="50" value="300" oninput="updateOrg()">
+        <div class="sl-hint">Total budget available for analytics tooling, implementation, and training</div>
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span>Oracle Data Volume (GB/month)</span><span class="sl-val" id="v-data">50 GB</span></div>
+        <input type="range" id="s-data" min="1" max="500" step="5" value="50" oninput="updateOrg()">
+        <div class="sl-hint">Estimated monthly data volume exported from Oracle Fusion modules</div>
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span>Oracle Fusion Modules In Use</span><span class="sl-val" id="v-mod">5</span></div>
+        <input type="range" id="s-mod" min="1" max="15" step="1" value="5" oninput="updateOrg()">
+        <div class="sl-hint">e.g. Procurement, Inventory, Order Mgmt, Logistics, Planning, Costing…</div>
+      </div>
+    </div>
+  </div>
+  <div class="g4" style="margin-top:20px" id="org-kpis"></div>
+  <div class="alert alert-i" style="margin-top:16px">💡 <strong>Start here.</strong> All cost, coverage, and recommendation scores are calibrated from these inputs. Adjust sliders to reflect your actual org — then explore every tab.</div>
+</div>
+
+<!-- ==================== PLATFORMS ==================== -->
+<div id="section-platforms" class="section">
+  <div class="sec-title">Platform Configuration</div>
+  <div class="sec-desc">Review and adjust cost assumptions for each analytics option. Default values are industry benchmarks — update with your actual vendor quotes to sharpen the simulation.</div>
+  <div class="g5" id="platform-cards"></div>
+</div>
+
+<!-- ==================== COST ==================== -->
+<div id="section-cost" class="section">
+  <div class="sec-title">3-Year Cost Analysis</div>
+  <div class="sec-desc">Total Cost of Ownership across all platforms. Implementation + licensing + operations over a 3-year horizon.</div>
+  <div class="g4" style="margin-bottom:20px" id="cost-kpis"></div>
+  <div class="g2" style="gap:20px">
+    <div class="card"><div class="card-title">3-Year Cumulative Cost Breakdown</div><canvas id="ch-cost-bar" height="280"></canvas></div>
+    <div class="card"><div class="card-title">Cumulative Spend Over Time</div><canvas id="ch-cost-line" height="280"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:20px"><div class="card-title">Cost Per User &amp; Budget Fit</div><div id="cost-table"></div></div>
+</div>
+
+<!-- ==================== CAPABILITY ==================== -->
+<div id="section-capability" class="section">
+  <div class="sec-title">Platform Capabilities</div>
+  <div class="sec-desc">Multi-dimensional comparison across analytics depth, self-service, data freshness, ease of use, and scalability.</div>
+  <div class="g2" style="gap:20px">
+    <div class="card"><div class="card-title">Capability Radar</div><canvas id="ch-radar" height="310"></canvas></div>
+    <div class="card"><div class="card-title">Feature Comparison Matrix</div><div id="feature-table"></div></div>
+  </div>
+</div>
+
+<!-- ==================== COVERAGE ==================== -->
+<div id="section-coverage" class="section">
+  <div class="sec-title">Stakeholder Coverage</div>
+  <div class="sec-desc">How effectively each platform serves your different user segments — from operational users to executive leadership.</div>
+  <div class="g2" style="gap:20px">
+    <div class="card"><div class="card-title">Coverage by User Segment (%)</div><canvas id="ch-cov-bar" height="280"></canvas></div>
+    <div class="card"><div class="card-title">Average Unserved Users Per Platform</div><canvas id="ch-unmet" height="280"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:20px"><div id="cov-detail"></div></div>
+</div>
+
+<!-- ==================== SKILLS ==================== -->
+<div id="section-skills" class="section">
+  <div class="sec-title">Skills &amp; Readiness Assessment</div>
+  <div class="sec-desc">Understand the skills investment, implementation complexity, and organizational readiness required for each platform.</div>
+  <div class="g2" style="gap:20px">
+    <div class="card"><div class="card-title">Complexity vs. Deployment Time (bubble size = coverage)</div><canvas id="ch-scatter" height="280"></canvas></div>
+    <div class="card"><div class="card-title">Estimated Training Investment ($K)</div><canvas id="ch-train" height="280"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:20px"><div id="skills-detail"></div></div>
+</div>
+
+<!-- ==================== SCENARIO ==================== -->
+<div id="section-scenario" class="section">
+  <div class="sec-title">Combination Scenario Builder</div>
+  <div class="sec-desc">Mix platforms to serve different segments — e.g. OTBI for operational users + Fabric for power analysts + FAW for SCM pre-built content.</div>
+  <div class="g2" style="gap:20px">
+    <div class="card"><div class="card-title">Build Your Scenario</div><div id="scenario-sel"></div></div>
+    <div class="card"><div class="card-title">Scenario Summary</div><div id="scenario-sum"></div></div>
+  </div>
+  <div class="card" style="margin-top:20px"><div class="card-title">Scenario vs. Single-Platform Comparison</div><canvas id="ch-scenario" height="280"></canvas></div>
+</div>
+
+<!-- ==================== RECOMMENDATION ==================== -->
+<div id="section-recommendation" class="section">
+  <div class="sec-title">Executive Recommendation</div>
+  <div class="sec-desc">Composite scoring based on your organization profile. Adjust sliders in the Organization tab to see how rankings shift.</div>
+  <div id="rec-content"></div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const PD = {
+  otbi:{id:'otbi',name:'OTBI',full:'Oracle OTBI (Status Quo)',color:'#DC2626',bg:'#FEF2F2',icon:'🔵',
+    desc:'Oracle Transactional Business Intelligence — native reporting built directly into Oracle Fusion. No additional licensing.',
+    impl:0,lic:0,opex:8,months:0,trainPer:700,skillCx:2,
+    skills:['OTBI Navigation','Oracle Fusion Data Model','Basic OTBI Queries','Subject Area Config'],
+    caps:{depth:2,self:2,fresh:5,ease:3,scale:2},
+    cov:{ops:70,tact:35,strat:15,exec:25},
+    risks:['Limited to Oracle data only','No cross-source analysis','Limited visualization options','Report complexity grows fast'],
+    feat:{cloud:true,ml:false,selfbi:false,cross:false,rt:true,prebuilt:true,pipe:false,gov:false}},
+  faw:{id:'faw',name:'FAW',full:'Oracle Fusion Analytics Warehouse',color:'#EA580C',bg:'#FFF7ED',icon:'🔶',
+    desc:'Pre-built cloud data warehouse for Oracle Fusion with 400+ out-of-box SCM KPIs. Fastest time-to-value for Oracle-native analytics.',
+    impl:80,lic:200,opex:20,months:3,trainPer:1800,skillCx:3,
+    skills:['Oracle Analytics Cloud','FAW Administration','Fusion Data Model','OAC Dashboards','Augmented Analytics'],
+    caps:{depth:4,self:3,fresh:4,ease:3,scale:4},
+    cov:{ops:60,tact:75,strat:65,exec:70},
+    risks:['Oracle ecosystem lock-in','Licensing cost can escalate','Limited external data integration','Smaller talent pool'],
+    feat:{cloud:true,ml:true,selfbi:true,cross:false,rt:false,prebuilt:true,pipe:false,gov:true}},
+  powerbi:{id:'powerbi',name:'Power BI',full:'Power BI + Azure Data Factory',color:'#CA8A04',bg:'#FEFCE8',icon:'🟡',
+    desc:'Microsoft Power BI for visualization combined with Azure Data Factory for Oracle data extraction, transformation, and orchestration.',
+    impl:65,lic:75,opex:25,months:4,trainPer:1400,skillCx:3,
+    skills:['Power BI Desktop','DAX / M Query','Azure Data Factory','Oracle DB Connector','Data Modeling'],
+    caps:{depth:4,self:5,fresh:3,ease:4,scale:4},
+    cov:{ops:55,tact:80,strat:75,exec:80},
+    risks:['Oracle-Azure connectivity complexity','DAX learning curve','Incremental sync setup','Data model governance effort'],
+    feat:{cloud:true,ml:true,selfbi:true,cross:true,rt:false,prebuilt:false,pipe:true,gov:true}},
+  fabric:{id:'fabric',name:'Fabric',full:'Microsoft Fabric',color:'#1D4ED8',bg:'#EFF6FF',icon:'🟢',
+    desc:'Unified end-to-end analytics platform: Lakehouse, Data Engineering, Data Science, Warehousing, and Power BI in one SaaS experience.',
+    impl:110,lic:130,opex:30,months:6,trainPer:2500,skillCx:5,
+    skills:['Microsoft Fabric','Python / PySpark','Power BI','Data Engineering','OneLake Architecture','SQL Analytics'],
+    caps:{depth:5,self:5,fresh:5,ease:3,scale:5},
+    cov:{ops:50,tact:85,strat:90,exec:85},
+    risks:['High skills investment required','Significant change management','Platform still maturing','Governance setup complexity'],
+    feat:{cloud:true,ml:true,selfbi:true,cross:true,rt:true,prebuilt:false,pipe:true,gov:true}},
+  pipeline:{id:'pipeline',name:'Pipeline',full:'Publisher → SFTP → DB → BI',color:'#7C3AED',bg:'#F5F3FF',icon:'🔴',
+    desc:'BI Publisher extracts Oracle data to SFTP, loaded into staging database (SQL Server/PostgreSQL), analytics built on top with any BI tool.',
+    impl:40,lic:25,opex:42,months:3,trainPer:1600,skillCx:4,
+    skills:['BI Publisher Templates','SFTP / File Transfer','ETL / DBA','SQL Server or PostgreSQL','BI Tool Development'],
+    caps:{depth:3,self:2,fresh:2,ease:2,scale:3},
+    cov:{ops:65,tact:55,strat:40,exec:35},
+    risks:['Fragile pipeline architecture','High maintenance overhead','Data quality risks in transit','Broad skill set required'],
+    feat:{cloud:false,ml:false,selfbi:false,cross:true,rt:false,prebuilt:false,pipe:true,gov:false}}
+};
+const IDS=['otbi','faw','powerbi','fabric','pipeline'];
+
+const costs={};
+IDS.forEach(id=>{costs[id]={impl:PD[id].impl,lic:PD[id].lic,opex:PD[id].opex}});
+
+let org={stk:80,sat:40,adv:35,exec:15,score:6,bgt:300,data:50,mod:5};
+let scenP='fabric', scenS='otbi';
+const charts={};
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload=()=>{
+  renderPCards();
+  updateOrg();
+};
+
+// ============================================================
+// NAV
+// ============================================================
+function showSection(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('section-'+id).classList.add('active');
+  el.classList.add('active');
+  setTimeout(()=>{
+    if(id==='cost') renderCost();
+    else if(id==='capability') renderCapability();
+    else if(id==='coverage') renderCoverage();
+    else if(id==='skills') renderSkills();
+    else if(id==='scenario') renderScenario();
+    else if(id==='recommendation') renderRec();
+  },60);
+}
+
+// ============================================================
+// ORG
+// ============================================================
+function updateOrg(){
+  org.stk=+document.getElementById('s-stk').value;
+  org.sat=+document.getElementById('s-sat').value;
+  org.adv=+document.getElementById('s-adv').value;
+  org.exec=+document.getElementById('s-exec').value;
+  org.score=+document.getElementById('s-score').value;
+  org.bgt=+document.getElementById('s-bgt').value;
+  org.data=+document.getElementById('s-data').value;
+  org.mod=+document.getElementById('s-mod').value;
+  document.getElementById('v-stk').textContent=org.stk;
+  document.getElementById('v-sat').textContent=org.sat+'%';
+  document.getElementById('v-adv').textContent=org.adv+'%';
+  document.getElementById('v-exec').textContent=org.exec+'%';
+  document.getElementById('v-score').textContent=org.score+'/10';
+  document.getElementById('v-bgt').textContent='$'+org.bgt+'K';
+  document.getElementById('v-data').textContent=org.data+' GB';
+  document.getElementById('v-mod').textContent=org.mod;
+  const otbiU=Math.round(org.stk*org.sat/100);
+  const under=org.stk-otbiU;
+  const advU=Math.round(org.stk*org.adv/100);
+  document.getElementById('org-kpis').innerHTML=`
+    <div class="kpi-card"><div class="kpi-label">OTBI Users (Satisfied)</div><div class="kpi-val">${otbiU}</div><div class="kpi-sub">met by current OTBI</div></div>
+    <div class="kpi-card" style="border-left-color:#EA580C"><div class="kpi-label">Underserved Users</div><div class="kpi-val">${under}</div><div class="kpi-sub">need better analytics</div></div>
+    <div class="kpi-card" style="border-left-color:#059669"><div class="kpi-label">Advanced Analytics Users</div><div class="kpi-val">${advU}</div><div class="kpi-sub">need modern platform</div></div>
+    <div class="kpi-card" style="border-left-color:#7C3AED"><div class="kpi-label">Annual IT Budget</div><div class="kpi-val">$${org.bgt}K</div><div class="kpi-sub">analytics investment cap</div></div>
+  `;
+}
+
+// ============================================================
+// PLATFORM CARDS
+// ============================================================
+function renderPCards(){
+  const el=document.getElementById('platform-cards');
+  el.innerHTML=IDS.map(id=>{
+    const p=PD[id];
+    const capAvg=Object.values(p.caps).reduce((a,b)=>a+b,0)/5;
+    return `<div class="p-card" style="--pc:${p.color}">
+      <div class="p-badge" style="background:${p.bg};color:${p.color}">${p.icon} ${p.name}</div>
+      <div class="p-name">${p.full}</div>
+      <div class="p-desc">${p.desc}</div>
+      <div class="sl-group">
+        <div class="sl-row"><span style="font-size:.78rem">Implementation Cost ($K)</span><span class="sl-val" id="pv-impl-${id}" style="color:${p.color};background:${p.bg}">$${costs[id].impl}K</span></div>
+        <input type="range" id="ps-impl-${id}" min="0" max="500" step="5" value="${costs[id].impl}" style="accent-color:${p.color}" oninput="updatePC('${id}','impl',this.value)">
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span style="font-size:.78rem">Annual License ($K/yr)</span><span class="sl-val" id="pv-lic-${id}" style="color:${p.color};background:${p.bg}">$${costs[id].lic}K</span></div>
+        <input type="range" id="ps-lic-${id}" min="0" max="1000" step="5" value="${costs[id].lic}" style="accent-color:${p.color}" oninput="updatePC('${id}','lic',this.value)">
+      </div>
+      <div class="sl-group">
+        <div class="sl-row"><span style="font-size:.78rem">Annual OpEx ($K/yr)</span><span class="sl-val" id="pv-opex-${id}" style="color:${p.color};background:${p.bg}">$${costs[id].opex}K</span></div>
+        <input type="range" id="ps-opex-${id}" min="0" max="200" step="5" value="${costs[id].opex}" style="accent-color:${p.color}" oninput="updatePC('${id}','opex',this.value)">
+      </div>
+      <hr style="border:none;border-top:1px solid #f1f5f9;margin:10px 0">
+      <div style="display:flex;justify-content:space-between;font-size:.77rem;color:#64748b;margin-bottom:8px">
+        <span>⏱ ${p.months===0?'Already live':p.months+' months to deploy'}</span>
+        <span>📊 Cap: ${capAvg.toFixed(1)}/5</span>
+      </div>
+      <div style="font-size:.75rem;color:#64748b;font-weight:600;margin-bottom:5px">Skills:</div>
+      <div>${p.skills.map(s=>`<span class="tag tag-s">${s}</span>`).join('')}</div>
+      <div style="font-size:.75rem;color:#64748b;font-weight:600;margin:9px 0 5px">Risks:</div>
+      <div>${p.risks.slice(0,2).map(r=>`<span class="tag tag-r">⚠ ${r}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function updatePC(id,type,val){
+  val=+val;
+  costs[id][type]=val;
+  document.getElementById(`pv-${type}-${id}`).textContent='$'+val+'K';
+}
+
+// ============================================================
+// COST HELPERS
+// ============================================================
+function tco(id,yrs){return costs[id].impl+(costs[id].lic+costs[id].opex)*yrs}
+function annC(id){return costs[id].lic+costs[id].opex}
+
+// ============================================================
+// COST TAB
+// ============================================================
+function renderCost(){
+  // KPIs
+  document.getElementById('cost-kpis').innerHTML=IDS.map(id=>{
+    const p=PD[id]; const t=tco(id,3); const y1=costs[id].impl+annC(id);
+    const fit=y1<=org.bgt;
+    return `<div class="kpi-card" style="border-left-color:${p.color}">
+      <div class="kpi-label">${p.name} · 3-Yr TCO</div>
+      <div class="kpi-val" style="font-size:1.35rem">$${t}K</div>
+      <div class="kpi-sub" style="color:${fit?'#059669':'#DC2626'}">${fit?'✓ Within budget':'⚠ Exceeds annual budget'}</div>
+    </div>`;
+  }).join('');
+
+  // Bar chart
+  dc('cb'); const c1=document.getElementById('ch-cost-bar').getContext('2d');
+  charts.cb=new Chart(c1,{type:'bar',data:{
+    labels:IDS.map(id=>PD[id].name),
+    datasets:[
+      {label:'Implementation',data:IDS.map(id=>costs[id].impl),backgroundColor:IDS.map(id=>PD[id].color+'CC'),borderRadius:4},
+      {label:'Year 1 OpEx',data:IDS.map(id=>annC(id)),backgroundColor:IDS.map(id=>PD[id].color+'88'),borderRadius:4},
+      {label:'Year 2 OpEx',data:IDS.map(id=>annC(id)),backgroundColor:IDS.map(id=>PD[id].color+'55'),borderRadius:4},
+      {label:'Year 3 OpEx',data:IDS.map(id=>annC(id)),backgroundColor:IDS.map(id=>PD[id].color+'33'),borderRadius:4}
+    ]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},
+    scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,title:{display:true,text:'USD ($K)'},grid:{color:'#f1f5f9'}}}}});
+
+  // Line chart
+  dc('cl'); const c2=document.getElementById('ch-cost-line').getContext('2d');
+  charts.cl=new Chart(c2,{type:'line',data:{
+    labels:['Year 0 (Impl)','End Yr 1','End Yr 2','End Yr 3'],
+    datasets:IDS.map(id=>({label:PD[id].name,
+      data:[costs[id].impl,tco(id,1),tco(id,2),tco(id,3)],
+      borderColor:PD[id].color,backgroundColor:PD[id].color+'18',fill:false,tension:.3,borderWidth:2.5,pointRadius:4}))},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},
+    scales:{y:{title:{display:true,text:'Cumulative Cost ($K)'},grid:{color:'#f1f5f9'}}}}});
+
+  // Table
+  document.getElementById('cost-table').innerHTML=`<table>
+    <thead><tr><th>Platform</th><th>Implementation</th><th>Ann. License</th><th>Ann. OpEx</th><th>Year 1 Total</th><th>3-Yr TCO</th><th>Cost/User (3yr)</th><th>Budget Fit</th></tr></thead>
+    <tbody>${IDS.map(id=>{
+      const p=PD[id];const y1=costs[id].impl+annC(id);const t3=tco(id,3);const cpu=Math.round(t3*1000/org.stk);const fit=y1<=org.bgt;
+      return `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.color};margin-right:6px"></span><strong>${p.full}</strong></td>
+        <td>$${costs[id].impl}K</td><td>$${costs[id].lic}K</td><td>$${costs[id].opex}K</td><td>$${y1}K</td><td><strong>$${t3}K</strong></td>
+        <td>$${cpu.toLocaleString()}</td>
+        <td><span style="padding:2px 9px;border-radius:10px;font-size:.77rem;font-weight:700;background:${fit?'#f0fdf4':'#fef2f2'};color:${fit?'#166534':'#991b1b'}">${fit?'✓ Yes':'✗ Over'}</span></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+// ============================================================
+// CAPABILITY TAB
+// ============================================================
+function renderCapability(){
+  dc('rad'); const c=document.getElementById('ch-radar').getContext('2d');
+  charts.rad=new Chart(c,{type:'radar',data:{
+    labels:['Analytics Depth','Self-Service','Data Freshness','Ease of Use','Scalability'],
+    datasets:IDS.map(id=>({label:PD[id].name,
+      data:[PD[id].caps.depth,PD[id].caps.self,PD[id].caps.fresh,PD[id].caps.ease,PD[id].caps.scale],
+      borderColor:PD[id].color,backgroundColor:PD[id].color+'28',borderWidth:2,pointRadius:3}))},
+    options:{responsive:true,scales:{r:{min:0,max:5,ticks:{stepSize:1,font:{size:9}},grid:{color:'#e2e8f0'},pointLabels:{font:{size:11}}}},
+    plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}});
+
+  const feats=[
+    {k:'cloud',l:'Cloud-Native'},{k:'ml',l:'ML / AI Built-in'},{k:'selfbi',l:'Self-Service BI'},
+    {k:'cross',l:'Cross-Source Data'},{k:'rt',l:'Near Real-Time Data'},{k:'prebuilt',l:'Pre-built SCM Content'},
+    {k:'pipe',l:'Custom Data Pipelines'},{k:'gov',l:'Data Governance Tools'}];
+  document.getElementById('feature-table').innerHTML=`<table>
+    <thead><tr><th>Feature</th>${IDS.map(id=>`<th style="text-align:center;color:${PD[id].color}">${PD[id].name}</th>`).join('')}</tr></thead>
+    <tbody>${feats.map(f=>`<tr><td style="font-size:.83rem">${f.l}</td>${IDS.map(id=>`<td style="text-align:center;font-size:1rem">${PD[id].feat[f.k]?'✅':'❌'}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ============================================================
+// COVERAGE TAB
+// ============================================================
+function renderCoverage(){
+  const segs=['ops','tact','strat','exec'];
+  const segL=['Operational Users','Tactical Analysts','Strategic Planners','Executive Leadership'];
+  const segC=['#60a5fa','#34d399','#a78bfa','#fb923c'];
+
+  dc('cvb'); const c1=document.getElementById('ch-cov-bar').getContext('2d');
+  charts.cvb=new Chart(c1,{type:'bar',data:{
+    labels:IDS.map(id=>PD[id].name),
+    datasets:segs.map((s,i)=>({label:segL[i],data:IDS.map(id=>PD[id].cov[s]),backgroundColor:segC[i]+'BB',borderRadius:3}))},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},
+    scales:{x:{grid:{display:false}},y:{max:100,title:{display:true,text:'% Users Adequately Served'},grid:{color:'#f1f5f9'}}}}});
+
+  const unmet=IDS.map(id=>{const avg=Object.values(PD[id].cov).reduce((a,b)=>a+b,0)/4;return Math.round(org.stk*(1-avg/100))});
+  dc('unm'); const c2=document.getElementById('ch-unmet').getContext('2d');
+  charts.unm=new Chart(c2,{type:'doughnut',data:{
+    labels:IDS.map(id=>PD[id].name),
+    datasets:[{data:unmet,backgroundColor:IDS.map(id=>PD[id].color+'CC'),borderWidth:2}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}});
+
+  document.getElementById('cov-detail').innerHTML=`<div class="card-title">Coverage Detail by User Segment</div>
+    <table><thead><tr><th>Platform</th>${segL.map(l=>`<th>${l}</th>`).join('')}<th>Avg Coverage</th><th>Users Served</th></tr></thead>
+    <tbody>${IDS.map(id=>{
+      const p=PD[id];const vals=segs.map(s=>p.cov[s]);const avg=Math.round(vals.reduce((a,b)=>a+b,0)/4);const served=Math.round(org.stk*avg/100);
+      return `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.color};margin-right:6px"></span><strong>${p.name}</strong></td>
+        ${vals.map(v=>`<td><div style="display:flex;align-items:center;gap:7px">
+          <div style="flex:1;height:7px;background:#f1f5f9;border-radius:4px;overflow:hidden"><div style="width:${v}%;height:100%;background:${p.color};border-radius:4px"></div></div>
+          <span style="font-size:.78rem;font-weight:600;min-width:30px">${v}%</span></div></td>`).join('')}
+        <td><strong>${avg}%</strong></td><td>${served}/${org.stk}</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+// ============================================================
+// SKILLS TAB
+// ============================================================
+function renderSkills(){
+  const cxL=['','Basic','Moderate','Moderate+','Advanced','Expert'];
+  dc('sct'); const c1=document.getElementById('ch-scatter').getContext('2d');
+  charts.sct=new Chart(c1,{type:'bubble',data:{
+    datasets:IDS.map(id=>{
+      const p=PD[id];const avgC=Object.values(p.cov).reduce((a,b)=>a+b,0)/4;
+      return {label:p.name,data:[{x:p.skillCx,y:p.months,r:Math.sqrt(avgC)*2}],backgroundColor:p.color+'AA',borderColor:p.color,borderWidth:2};})},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:10}}},
+      tooltip:{callbacks:{label:ctx=>{const id=IDS[ctx.datasetIndex];return `${PD[id].name}: Complexity=${cxL[ctx.raw.x]}, Deploy=${ctx.raw.y}mo`}}}},
+    scales:{x:{min:0,max:6,title:{display:true,text:'Skills Complexity'},ticks:{callback:v=>cxL[v]||''},grid:{color:'#f1f5f9'}},
+      y:{min:-1,title:{display:true,text:'Months to Deploy'},grid:{color:'#f1f5f9'}}}}});
+
+  const trainU=Math.round(org.stk*0.3);
+  dc('tr'); const c2=document.getElementById('ch-train').getContext('2d');
+  charts.tr=new Chart(c2,{type:'bar',data:{
+    labels:IDS.map(id=>PD[id].name),
+    datasets:[{label:'Training Cost ($K)',data:IDS.map(id=>Math.round(trainU*PD[id].trainPer/1000)),
+      backgroundColor:IDS.map(id=>PD[id].color+'CC'),borderRadius:6}]},
+    options:{responsive:true,plugins:{legend:{display:false}},
+    scales:{y:{title:{display:true,text:'Estimated Training ($K)'},grid:{color:'#f1f5f9'}},x:{grid:{display:false}}}}});
+
+  document.getElementById('skills-detail').innerHTML=`<div class="card-title">Skills &amp; Risk Assessment by Platform</div>
+    <table><thead><tr><th>Platform</th><th>Skills Required</th><th>Complexity</th><th>Deploy Time</th><th>Training Est.</th><th>Top Risks</th></tr></thead>
+    <tbody>${IDS.map(id=>{
+      const p=PD[id];const tc=Math.round(trainU*p.trainPer/1000);
+      const dots=Array.from({length:5},(_,i)=>`<span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${i<p.skillCx?p.color:'#e2e8f0'};margin-right:2px"></span>`).join('');
+      return `<tr><td><strong style="color:${p.color}">${p.name}</strong></td>
+        <td><div style="max-width:190px">${p.skills.map(s=>`<span class="tag tag-s">${s}</span>`).join('')}</div></td>
+        <td>${dots}</td><td>${p.months===0?'Live now':p.months+' months'}</td><td>$${tc}K</td>
+        <td>${p.risks.slice(0,2).map(r=>`<div style="font-size:.77rem;color:#92400e;margin-bottom:3px">⚠ ${r}</div>`).join('')}</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+// ============================================================
+// SCENARIO TAB
+// ============================================================
+function renderScenario(){
+  // Selector
+  document.getElementById('scenario-sel').innerHTML=`
+    <div style="margin-bottom:14px">
+      <div style="font-size:.875rem;font-weight:700;color:#1e293b;margin-bottom:5px">Primary Platform</div>
+      <div style="font-size:.78rem;color:#64748b;margin-bottom:10px">Core analytics platform for majority of your users</div>
+      ${IDS.map(id=>`<label class="pt-toggle"><input type="radio" name="pri" value="${id}" ${scenP===id?'checked':''} onchange="scenP='${id}';renderScenario()">
+        <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${PD[id].color}"></span>
+        <span style="font-size:.85rem">${PD[id].full}</span></label>`).join('')}
+    </div>
+    <hr style="border:none;border-top:1px solid #f1f5f9;margin:14px 0">
+    <div>
+      <div style="font-size:.875rem;font-weight:700;color:#1e293b;margin-bottom:5px">Supplementary Platform <span style="font-weight:400;color:#94a3b8">(optional)</span></div>
+      <div style="font-size:.78rem;color:#64748b;margin-bottom:10px">Secondary platform for specific segments (e.g. OTBI kept for operational users)</div>
+      <label class="pt-toggle"><input type="radio" name="sec" value="none" ${scenS==='none'?'checked':''} onchange="scenS='none';renderScenario()">
+        <span style="font-size:.85rem;color:#64748b">None — single platform only</span></label>
+      ${IDS.filter(id=>id!==scenP).map(id=>`<label class="pt-toggle"><input type="radio" name="sec" value="${id}" ${scenS===id?'checked':''} onchange="scenS='${id}';renderScenario()">
+        <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${PD[id].color}"></span>
+        <span style="font-size:.85rem">${PD[id].full}</span></label>`).join('')}
+    </div>`;
+
+  const pri=PD[scenP]; const sec=scenS!=='none'?PD[scenS]:null;
+  const segs=['ops','tact','strat','exec'];
+  const comboCov={};
+  segs.forEach(s=>{
+    let v=pri.cov[s];
+    if(sec) v=Math.min(100,Math.round(v+sec.cov[s]*0.45));
+    comboCov[s]=v;
+  });
+  const avgCombo=Math.round(Object.values(comboCov).reduce((a,b)=>a+b,0)/4);
+  const comboCost=tco(scenP,3)+(sec?Math.round(tco(sec.id,3)*0.55):0);
+  const comboSkill=sec?Math.max(pri.skillCx,sec.skillCx):pri.skillCx;
+  const cxL=['','Basic','Moderate','Moderate+','Advanced','Expert'];
+
+  document.getElementById('scenario-sum').innerHTML=`
+    <div style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap;align-items:stretch">
+      <div style="flex:1;min-width:110px;padding:14px;border-radius:8px;background:${pri.bg};border:2px solid ${pri.color}">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:${pri.color}">Primary</div>
+        <div style="font-size:.95rem;font-weight:800;color:#1e293b;margin-top:4px">${pri.name}</div>
+        <div style="font-size:.75rem;color:#64748b;margin-top:2px">$${tco(scenP,3)}K / 3yr</div>
+      </div>
+      ${sec?`<div style="display:flex;align-items:center;font-size:1.3rem;color:#94a3b8">+</div>
+      <div style="flex:1;min-width:110px;padding:14px;border-radius:8px;background:${sec.bg};border:2px dashed ${sec.color}">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:${sec.color}">Supplementary</div>
+        <div style="font-size:.95rem;font-weight:800;color:#1e293b;margin-top:4px">${sec.name}</div>
+        <div style="font-size:.75rem;color:#64748b;margin-top:2px">+$${Math.round(tco(sec.id,3)*.55)}K est.</div>
+      </div>`:''}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+      ${[
+        ['Avg Coverage',avgCombo+'%',avgCombo>70?'#059669':avgCombo>50?'#D97706':'#DC2626'],
+        ['3-Year Cost','$'+comboCost+'K','#1e293b'],
+        ['Skills Level',cxL[comboSkill],'#1e293b'],
+        ['Users Served',Math.round(org.stk*avgCombo/100)+'/'+org.stk,'#1e293b']
+      ].map(([l,v,c])=>`<div style="padding:10px;background:#f8fafc;border-radius:7px">
+        <div style="font-size:.72rem;text-transform:uppercase;color:#64748b;margin-bottom:3px">${l}</div>
+        <div style="font-size:1.3rem;font-weight:800;color:${c}">${v}</div>
+      </div>`).join('')}
+    </div>
+    ${sec?`<div class="alert alert-g">✅ <strong>Hybrid strategy:</strong> ${pri.name} for advanced/strategic analytics; ${sec.name} continues serving operational transactional users. Reduces disruption while expanding capability.</div>`
+    :`<div class="alert alert-w">⚠️ Single-platform deployment. Adding a supplementary platform for operational users could meaningfully increase total coverage.</div>`}`;
+
+  // Chart
+  dc('scn'); const ctx=document.getElementById('ch-scenario').getContext('2d');
+  const covAll=IDS.map(id=>Math.round(Object.values(PD[id].cov).reduce((a,b)=>a+b,0)/4));
+  const comboLbl=sec?`${pri.name}+${sec.name}`:pri.name+' only';
+  charts.scn=new Chart(ctx,{data:{
+    labels:[...IDS.map(id=>PD[id].name),comboLbl],
+    datasets:[
+      {type:'bar',label:'Avg Coverage (%)',data:[...covAll,avgCombo],
+        backgroundColor:[...IDS.map(id=>PD[id].color+'AA'),'#1e3a5fCC'],borderRadius:6,yAxisID:'y'},
+      {type:'line',label:'3-Yr Cost ($K)',data:[...IDS.map(id=>tco(id,3)),comboCost],
+        borderColor:'#94a3b8',backgroundColor:'#94a3b844',borderWidth:2.5,pointRadius:5,fill:false,yAxisID:'y2'}
+    ]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},
+    scales:{y:{title:{display:true,text:'Coverage (%)'},max:100,position:'left',grid:{color:'#f1f5f9'}},
+      y2:{title:{display:true,text:'Cost ($K)'},position:'right',grid:{display:false}},
+      x:{grid:{display:false}}}}});
+}
+
+// ============================================================
+// RECOMMENDATION
+// ============================================================
+function scoreP(id){
+  const p=PD[id];const c=costs[id];
+  const avgCov=Object.values(p.cov).reduce((a,b)=>a+b,0)/4;
+  const covScore=(avgCov/100)*30;
+  const capScore=(Object.values(p.caps).reduce((a,b)=>a+b,0)/5/5)*25;
+  const y1=c.impl+annC(id);const fit=Math.min(1,org.bgt/Math.max(y1,1));const costScore=fit*25;
+  const needsAdv=org.adv/100;const skPen=needsAdv>0.4?0.6:1;const skillScore=(1-((p.skillCx-1)/4)*skPen)*10;
+  const urgency=id==='otbi'?(org.score/10)*10:((10-org.score)/10)*10;
+  const total=Math.round(covScore+capScore+costScore+skillScore+urgency);
+  return {total,covScore,capScore,costScore,skillScore,urgency};
+}
+
+function renderRec(){
+  const scores={};IDS.forEach(id=>{scores[id]=scoreP(id)});
+  const ranked=[...IDS].sort((a,b)=>scores[b].total-scores[a].total);
+  const top=ranked[0];const tp=PD[top];
+
+  const satNote=org.score<=5?`With an OTBI satisfaction score of ${org.score}/10, there is a clear and urgent need to expand analytics capabilities beyond native Oracle reporting.`
+    :`Your organization has reasonable OTBI satisfaction (${org.score}/10), suggesting a phased migration strategy can work well without high disruption risk.`;
+  const bgtNote=tco(top,1)<=org.bgt?`The top-ranked platform fits within your $${org.bgt}K annual budget.`
+    :`The top-ranked platform may stretch your $${org.bgt}K budget — consider phasing implementation across 2 years.`;
+  const advNote=org.adv>40?`With ${org.adv}% of users needing advanced analytics, a fully-featured modern platform is clearly justified.`
+    :`With ${org.adv}% needing advanced analytics, a hybrid approach (modern platform + retained OTBI) may offer the best cost-coverage balance.`;
+
+  const rankIcons=['🥇','🥈','🥉','4️⃣','5️⃣'];
+  const rankLabels=['Best Match','Runner-up','Solid Option','Consider','Baseline Only'];
+
+  document.getElementById('rec-content').innerHTML=`
+    <div class="rec-hero">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+        <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:1.8rem">⭐</div>
+        <div>
+          <div style="font-size:.78rem;opacity:.8;text-transform:uppercase;letter-spacing:.06em">Top Recommendation</div>
+          <div style="font-size:1.6rem;font-weight:900">${tp.full}</div>
+          <div style="opacity:.85;font-size:.85rem">Composite score: ${scores[top].total}/100</div>
+        </div>
+      </div>
+      <p>${satNote} ${bgtNote} ${advNote}</p>
+    </div>
+
+    <div style="font-size:1rem;font-weight:700;color:#1e293b;margin-bottom:14px">All Platforms Ranked</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:28px">
+    ${ranked.map((id,i)=>{
+      const p=PD[id];const s=scores[id];const t3=tco(id,3);const fit=t3<=org.bgt*3;
+      const scoreColor=s.total>=70?'#059669':s.total>=50?'#D97706':'#DC2626';
+      const scoreBg=s.total>=70?'#f0fdf4':s.total>=50?'#fffbeb':'#fef2f2';
+      return `<div class="card" style="border-top:4px solid ${p.color}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+          <div>
+            <div style="font-size:.78rem;font-weight:700;margin-bottom:3px">${rankIcons[i]} ${rankLabels[i]}</div>
+            <div style="font-size:1rem;font-weight:800;color:${p.color}">${p.name}</div>
+            <div style="font-size:.75rem;color:#64748b">${p.full}</div>
+          </div>
+          <div style="text-align:center;background:${scoreBg};padding:7px 12px;border-radius:8px;min-width:56px">
+            <div style="font-size:1.6rem;font-weight:900;color:${scoreColor}">${s.total}</div>
+            <div style="font-size:.68rem;color:#94a3b8">/100</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px;font-size:.77rem">
+          <div style="padding:7px;background:#f8fafc;border-radius:6px"><div style="color:#64748b">Coverage</div><div style="font-weight:700">${Math.round(Object.values(p.cov).reduce((a,b)=>a+b,0)/4)}%</div></div>
+          <div style="padding:7px;background:#f8fafc;border-radius:6px"><div style="color:#64748b">3yr Cost</div><div style="font-weight:700;color:${fit?'#059669':'#DC2626'}">$${t3}K</div></div>
+          <div style="padding:7px;background:#f8fafc;border-radius:6px"><div style="color:#64748b">Capability</div><div style="font-weight:700">${(Object.values(p.caps).reduce((a,b)=>a+b,0)/5).toFixed(1)}/5</div></div>
+          <div style="padding:7px;background:#f8fafc;border-radius:6px"><div style="color:#64748b">Deploy</div><div style="font-weight:700">${p.months===0?'Now':p.months+'mo'}</div></div>
+        </div>
+        <div style="margin-bottom:10px">
+          <div style="font-size:.75rem;color:#64748b;font-weight:600;margin-bottom:6px">Score Breakdown</div>
+          ${[['Coverage',s.covScore,30,'#60a5fa'],['Capability',s.capScore,25,'#34d399'],
+            ['Cost Fit',s.costScore,25,'#a78bfa'],['Skills',s.skillScore,10,'#fb923c'],['Urgency',s.urgency,10,'#f472b6']]
+            .map(([l,v,m,c])=>`<div class="score-bar-wrap">
+              <div class="score-bar-row"><span>${l}</span><span>${Math.round(v)}/${m}</span></div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:${v/m*100}%;background:${c}"></div></div>
+            </div>`).join('')}
+        </div>
+        <div style="border-top:1px solid #f1f5f9;padding-top:9px">
+          <div style="font-size:.73rem;color:#64748b;font-weight:600;margin-bottom:4px">Top Risk</div>
+          <div style="font-size:.77rem;color:#92400e;background:#fffbeb;padding:5px 8px;border-radius:6px">⚠ ${p.risks[0]}</div>
+        </div>
+      </div>`;
+    }).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Suggested Next Steps</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">
+        ${[
+          {n:'1',i:'👥',t:'Stakeholder Survey',d:`Validate user segment split across ${org.stk} SCM stakeholders. Confirm who truly needs advanced analytics vs. operational OTBI.`},
+          {n:'2',i:'🔬',t:'Vendor POC',d:`Run a proof-of-concept with ${tp.name} using 1–2 Oracle Fusion modules. Test Oracle connectivity, data freshness, and self-service capability.`},
+          {n:'3',i:'🔀',t:'Pilot Hybrid Approach',d:`Retain OTBI for operational transactional users while piloting ${tp.name} with power users and analysts to minimize disruption.`},
+          {n:'4',i:'✅',t:'Leadership Sign-Off',d:`Share this simulator with leadership to align on platform choice and secure the $${tco(top,1)}K Year 1 investment.`}
+        ].map(s=>`<div class="step-box">
+          <div style="font-size:1.2rem;margin-bottom:6px">${s.i}</div>
+          <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1d4ed8;margin-bottom:4px">Step ${s.n}</div>
+          <div style="font-size:.88rem;font-weight:700;color:#1e293b;margin-bottom:5px">${s.t}</div>
+          <div style="font-size:.78rem;color:#64748b;line-height:1.55">${s.d}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+// ============================================================
+// UTIL
+// ============================================================
+function dc(k){if(charts[k]){charts[k].destroy();delete charts[k]}}
+</script>
+</body>
+</html>
